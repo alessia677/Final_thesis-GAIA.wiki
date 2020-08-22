@@ -29,6 +29,8 @@ https://trace.ncbi.nlm.nih.gov/Traces/sra/?run=SRR172903
 SRR5275893 
 https://trace.ncbi.nlm.nih.gov/Traces/sra/?run=SRR5275893
 
+
+
 The data are in FASTQ format, so we performed quality control and trimming, using a home-made algorithm. 
 
 **1.	python /scripts/trimming.py/ -i Data4 -o Data4 -t 10 -v -P illumina**
@@ -46,22 +48,20 @@ Because we have million of prokaryotes’ sequences and it is not possible to ar
 Now we have to merge the results of parsed1.txt obtained from the 4 outputs. 
 We first created a folder called merged_analysis and then we ran: 
 
-**4.	ls Gaia_output3/ | grep SRR | while read line ; do mkdir merged_analysis/$line ; done **
+**4.	ls Gaia_output3/ | grep SRR | while read line ; do mkdir merged_analysis/$line ; done**
 
 This command allows us to have a copy of the directory with the name of the dataset inside the merged analysis. Now we’ll run a function to obtain the merged parsed file. 
 
 **5.	ls Gaia_output3/ | grep SRR | while read line ; do cat Gaia_output1/$line/parsed1.txt Gaia_output2/$line/parsed1.txt Gaia_output3/$line/parsed1.txt Gaia_output4/$line/parsed1.txt | sort -k1,1V -S 5G | python /scripts/gaia2/merge.py > merged_analysis/$line/parsed1.txt ; done**
 
 Now we have to run GAIA for the last time, specifying as output merged_analysis folder and –start 3. Since this moment we’ll work on parsed file. 
-What do it contain? T
-here are 9 columns: 
+What do it contain? 
 
-ERR3413876.2	98	100	439375	0		439375_CP000758.1	1785239	1784948
-ERR3413876.2	98	100	529	   0		     529_CP008820.1	     1246290	1245999
-ERR3413876.3	98	100	1006551	0		1006551_CP003218.1	1943889	1943657
-ERR3413876.3	98	100	1134687	0		1134687_CP008841.1	1632196	1631964
-ERR3413876.3	98	100	1134687	0		1134687_CP022348.1	4097086	4096854
-ERR3413876.3 98  100	1134687  0	    1134687_CP023185.1  2053546	2053871
+There are 9 columns: 
+
+_ERR3413876.2	98	100	439375	0		439375_CP000758.1	1785239	1784948_
+_ERR3413876.2	98	100	529	   0		     529_CP008820.1	     1246290	1245999_
+
 
 _Column1: This is the name indicating the reads _
 _Column2: identity %_
@@ -92,7 +92,7 @@ Then:
 
 We used these four functions to obtain the genome length of the candidates’ strains comparing the parsed file with the databases in fai format. So we used awk to specify that we want to match only those features that have the code = 2 of the parsed file, then we cut the column 7 that contains the tax id + the locus (CP, AE or CY), because we only are interested in these tags. We used sort -u to eliminate duplicates and order the results and finally the function grep -w -F -f to intersect our list with the databases lists. 
 
-**12.	 for i in match_*.txt; do cat $i >> merged.txt; done **
+**12.	 for i in match_*.txt; do cat $i >> merged.txt; done**
 
 Then we used this command to merge the results of the four steps below and then we use this: 
 
@@ -100,20 +100,14 @@ Then we used this command to merge the results of the four steps below and then 
 
 The output should be like this: 
 
-223283_AE016853.1 6397126
-314225_CP000157.1 3052398
-292415_CP000116.1 2909809
-290400_CP000264.1 4317977
-159087_CP000089.1 4501104
-323098_CP000115.1 3402093
-259536_CP000082.1 2650701
-269799_CP000148.1 3997420
-203122_CP000282.1 5057531
-316056_CP000301.1 5513844
+_223283_AE016853.1 6397126_
+_314225_CP000157.1 3052398_
+_292415_CP000116.1 2909809_
+
 
 We need this output to use bedtools makewindows with the chromosome and the genome length (it is not a BED file). Now we need to create a FASTA file with the sequences of the candidates’ strains. To do this we can use the Seqtk toolkit: 
 
-**15.	for i in $(cat strain.txt) ; do samtools faidx db.prokaryotes.1.fasta.gz $i; done  >> out_1.fa **
+**15.	for i in $(cat strain.txt) ; do samtools faidx db.prokaryotes.1.fasta.gz $i; done  >> out_1.fa**
 
 (we have to do the same for the 4 databases and then merge the outputs). 
 
@@ -133,16 +127,10 @@ To merge the output in FASTA format from the previous steps we have to specify w
 **17.	bedtools makewindows -g db.sizes -w 1000 | nucBed -fi output_final.fa -bed stdin | awk 'BEGIN{FS="\t"}{print "\t""\t""\t""\t"0}' | grep -v "#" > db.windows**
 The output should be like this: 
 
-            223283_AE016853.1	0	1000	0.571000	0
-223283_AE016853.1	1000	2000	0.557000	0
-223283_AE016853.1	2000	3000	0.565000	0
-223283_AE016853.1	3000	4000	0.569000	0
-223283_AE016853.1	4000	5000	0.536000	0
-223283_AE016853.1	5000	6000	0.567000	0
-223283_AE016853.1	6000	7000	0.553000	0
-223283_AE016853.1	7000	8000	0.531000	0
-223283_AE016853.1	8000	9000	0.541000	0
-         223283_AE016853.1	     9000	10000	0.516000	0
+           
+_223283_AE016853.1	1000	2000	0.557000	0_
+_223283_AE016853.1	2000	3000	0.565000	0_
+_223283_AE016853.1	3000	4000	0.569000	0_
 
 
 The aim of this step is to create windows of 1000 bp of the genome (makewindows – bedtools), then we use nucBed to retrieve different information about those windows such as: 
@@ -161,7 +149,7 @@ The aim of this step is to create windows of 1000 bp of the genome (makewindows 
 Then we use awk to print only the columns of interest: chr, start and end position, GC % content and undefined nucleotides. Finally, with grep -v we exclude the # symbols that can lie in our data. 
 Finally, to construct the final file:
 
-**18.	awk ‘BEGIN{FS="\t”}{if (!=”NA” && NF==9 && >=99 && >=99) {if (>) {start= ; end=} else {start= ; end=} ; print ”\t”start”\t”end}}’ parsed1_final.txt | sortBed -i stdin | bgzip > trustful.alignments.bed.gz **
+**18.	awk ‘BEGIN{FS="\t”}{if (!=”NA” && NF==9 && >=99 && >=99) {if (>) {start= ; end=} else {start= ; end=} ; print ”\t”start”\t”end}}’ parsed1_final.txt | sortBed -i stdin | bgzip > trustful.alignments.bed.gz**
 
 The file trustful.alignments.bed.gz is formed by the last three columns of parsed1_final.txt and it is a BED file, containing chromosome name, start and end position. 
 
@@ -169,16 +157,11 @@ The file trustful.alignments.bed.gz is formed by the last three columns of parse
 
 Then we do an intersect with bedtools of the previous file with the db.windows and we obtain the trustful.alignments.windows.bed.gz. This file would be like this: 
 
-223283_AE016853.1	0	1000	0.571000	0	0
-223283_AE016853.1	1000	2000	0.557000	0	0
-223283_AE016853.1	2000	3000	0.565000	0	0
-223283_AE016853.1	3000	4000	0.569000	0	0
-223283_AE016853.1	4000	5000	0.536000	0	0
-223283_AE016853.1	5000	6000	0.567000	0	0
-223283_AE016853.1	6000	7000	0.553000	0	0
+_223283_AE016853.1	0	1000	0.571000	0	0_
+_223283_AE016853.1	1000	2000	0.557000	0	0_
 
 
-**20.	nReads=$(cut -f1 parsed1_final.txt| uniq | wc -l) ; zcat trustful.alignments.windows.bed.gz | awk -v totalReads=$nReads ‘BEGIN{FS=”\t”}; {split(,a,”_”) genomeLen[a[1]]+=- ; mappedReads[a[1]]+= ; if (>0) {binsCovered[a[1]]++} else {binsNotCovered[a[1]]++ ; GCcontentNotCovered[a[1]]+= ; NcontentNotCovered[a[1]]+=/(-)}}END{for (x in genomeLen) {print x”\t”genomeLen[x]”\t”binsCovered[x]/(binsCovered[x]+binsNotCovered[x])”\t”GccontentNotCovered[x]/+binsNotCovered[x]”\t”NcontentNotCovered[x]/binsNotCovered[x]”\t”mappedReads[x]”\t”totalReads}}’ | sort -k1,1V  > verdict_prova.txt **
+**20.	nReads=$(cut -f1 parsed1_final.txt| uniq | wc -l) ; zcat trustful.alignments.windows.bed.gz | awk -v totalReads=$nReads ‘BEGIN{FS=”\t”}; {split(,a,”_”) genomeLen[a[1]]+=- ; mappedReads[a[1]]+= ; if (>0) {binsCovered[a[1]]++} else {binsNotCovered[a[1]]++ ; GCcontentNotCovered[a[1]]+= ; NcontentNotCovered[a[1]]+=/(-)}}END{for (x in genomeLen) {print x”\t”genomeLen[x]”\t”binsCovered[x]/(binsCovered[x]+binsNotCovered[x])”\t”GccontentNotCovered[x]/+binsNotCovered[x]”\t”NcontentNotCovered[x]/binsNotCovered[x]”\t”mappedReads[x]”\t”totalReads}}’ | sort -k1,1V  > verdict_prova.txt**
 
 First of all, we create the verdict_prova.txt in which there are all the columns but not the last: 0 and 1 column. Then we add a column with all 0 and we create the file verdict_2.txt, we can eliminate the verdict_prova.txt. 
 
@@ -218,7 +201,7 @@ Since now we have to perform all the previous step, so select the “CP-AE-CY”
 
 
 
-_****To eliminate heavy files that we are not interested in we can use: ****_
+_****To eliminate heavy files that we are not interested in we can use:****_
 
 _****38.	find Gaia_output* -name "alignments.bam" | while read line ; do rm $line ; done****_
 _****39.	find Gaia_output* -name "parsed2.txt" | while read line ; do rm $line ; done****_
