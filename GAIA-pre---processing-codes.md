@@ -198,23 +198,3 @@ Then we used the following command to do the down – sampling of the parsed1.tx
 **37.	cut -f1 parsed1.txt | sort -u | sort -R | head -n 5000000 | grep -w -F -f - parsed1.txt > parsed1_5M.txt**
 
 Since now we have to perform all the previous step, so select the “CP-AE-CY” and only the column 5 = 2 for the parsed1.txt and so on, until the creation of another verdict.txt. 
-
-
-
-_****To eliminate heavy files that we are not interested in we can use:****_
-
-_****38.	find Gaia_output* -name "alignments.bam" | while read line ; do rm $line ; done****_
-_****39.	find Gaia_output* -name "parsed2.txt" | while read line ; do rm $line ; done****_
-
-           _****and to compress other files:****_
-
-_****40.	find Gaia_output* -name "parsed1.txt" | while read line ; do gzip $line ; done****_
-
-
-
-
-
-
-
-
-
