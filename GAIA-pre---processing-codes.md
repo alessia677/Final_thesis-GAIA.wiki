@@ -63,14 +63,14 @@ _ERR3413876.2	98	100	439375	0		439375_CP000758.1	1785239	1784948_
 _ERR3413876.2	98	100	529	   0		     529_CP008820.1	     1246290	1245999_
 
 
-_Column1: This is the name indicating the reads _
+_Column1: This is the name indicating the reads_
 _Column2: identity %_
 _Columns3: coverage %_
 _Columns4: TAX ID, according to NCBI nomenclature_
 _Columns5: code indicating the multiple mapped, uniquely mapped and uniquely + unique region mapped (0,1,2)._
-_Column6: this is an empty column _
+_Column6: this is an empty column_
 _Column7: TAX ID_locus (chromosome), according to NCBI nomenclature_
-_Columns8: bp in forward and reverse strand  _
+_Columns8: bp in forward and reverse strand_
 
 We have to obtain now a file with strain ID and genome length. The first thing we have to do is select only the TAX ID_locus of the whole genome: 
 
