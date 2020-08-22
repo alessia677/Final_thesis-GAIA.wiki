@@ -1,4 +1,4 @@
-### **METAGENOMICS **
+### **METAGENOMICS**
 
 The aim of the project is to improve GAIA capacity to detect and classify strains. We’ll work on a machine learning model to try to develop a more accurate system. The first step is to find data, we used NCBI with SRA and ENA repositories. We used dataset with precise characteristics: 
 
