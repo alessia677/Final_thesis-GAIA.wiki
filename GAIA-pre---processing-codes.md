@@ -38,7 +38,7 @@ Then we ran GAIA using this command:
 
 The pairs.json files have been created for each sample using
 
-*3.	echo ‘[{“forward”: SRR2822457_1.fastq.gz”, “reverse”:” SRR2822457_2. fastq”}}’ | jq “.” > pairs.json**
+**3.	echo ‘[{“forward”: SRR2822457_1.fastq.gz”, “reverse”:” SRR2822457_2. fastq”}}’ | jq “.” > pairs.json**
 
 Then we ran GAIA other three times. Why? Because we have million of prokaryotes’ sequences and it is not possible to archive them into one unique file. So, we have 4 databases and we have to use all of them with our sequences, to ensure higher coverage. So, we obtained from this step 4 folders: Gaia_output. Gaia_output2, Gaia_output3 and Gaia_output4, in each folder there are two important files: one is the **parsed1.txt** and the other is the **strain.count.txt**. Then we had to merge the results: 
 
@@ -151,19 +151,23 @@ _223283_AE016853.1	0	1000	0.571000	0	0_
 _223283_AE016853.1	1000	2000	0.557000	0	0_
 
 
-**20.	nReads=$(cut -f1 parsed1_final.txt| uniq | wc -l) ; zcat trustful.alignments.windows.bed.gz | awk -v totalReads=$nReads ‘BEGIN{FS=”\t”}; {split(,a,”_”) genomeLen[a[1]]+=- ; mappedReads[a[1]]+= ; if (>0) {binsCovered[a[1]]++} else {binsNotCovered[a[1]]++ ; GCcontentNotCovered[a[1]]+= ; NcontentNotCovered[a[1]]+=/(-)}}END{for (x in genomeLen) {print x”\t”genomeLen[x]”\t”binsCovered[x]/(binsCovered[x]+binsNotCovered[x])”\t”GccontentNotCovered[x]/+binsNotCovered[x]”\t”NcontentNotCovered[x]/binsNotCovered[x]”\t”mappedReads[x]”\t”totalReads}}’ | sort -k1,1V  > verdict_prova.txt**
+**20.	nReads=$(cut -f1 parsed1_final.txt| uniq | wc -l) ; zcat trustful.alignments.windows.bed.gz | awk -v totalReads=$nReads ‘BEGIN{FS=”\t”}; {split(,a,”_”) genomeLen[a[1]]+=- ; mappedReads[a[1]]+= ; if (>0) {binsCovered[a[1]]++} else {binsNotCovered[a[1]]++ ; GCcontentNotCovered[a[1]]+= ; NcontentNotCovered[a[1]]+=/(-)}}END{for (x in genomeLen) {print x”\t”genomeLen[x]”\t”binsCovered[x]/(binsCovered[x]+binsNotCovered[x])”\t”GccontentNotCovered[x]/+binsNotCovered[x]”\t”NcontentNotCovered[x]/binsNotCovered[x]”\t”mappedReads[x]”\t”totalReads}}’ | sort -k1,1V  > final_table.txt**
 
-First of all, we create the verdict_prova.txt in which there are all the columns but not the last: 0 and 1 column. Then we add a column with all 0 and we create the file verdict_2.txt, we can eliminate the verdict_prova.txt. 
+First of all, we create the final_table.txt in which there are all the columns but not the last, indicating the presence (1) or absence (0) of strains. 
+We first added the last column with all zero: 
 
-**21.	 awk ‘NR==1 {print} NR>1 {printf(“%s\t%s\n”, , “0”) }’ verdict_prova.txt > verdict_2.txt**
+**21.	 awk ‘NR==1 {print} NR>1 {printf(“%s\t%s\n”, , “0”) }’ final_table.txt. > final_table.txt**
 
-Then we detect which tax ids are present in our verdict_2.txt, using grep -w (names of tax ids of all the strains of the paper). The ones that are present in our list have to be the 1 in the last column instead of the 0, so we use the following code to change it: 
+Then we detect which tax ids were present in our final dataset, using grep -w (names of tax ids of all the strains of the paper). The ones that were present in our list have to be the 1 in the last column instead of the 0, so we use the following code to change it: 
 
-**22.	awk ‘BEGIN{FS=OFS=”\t”} ~/^(tax ids of the strains that are present in the dataset)$/ {=”1”}1’ verdict_2.txt > verdict.txt**
+**22.	awk ‘BEGIN{FS=OFS=”\t”} ~/^(tax ids of the strains that are present in the dataset)$/ {=”1”}1’ final_table.txt > final_table.txt**
 
-Then we can eliminate the verdict_2.txt and we have the final verdict.txt with the last column with the binary code 0/1. 
+Strains	Genome length Ratio 1kbp – bins covered	Ratio GC content uncovered bins Ratio N content uncovered bins 	Reads mapped Total Reads Class
+293	6771240 	0.000295	        0.676373	                 0.00015	                 2	    4579282	   0
 
-The solution of our analysis: 
+
+
+The results of our analysis: 
 
 29.	SRR6392275: 23/25 21 
 30.	SRR172902: 7/22 7 
@@ -173,18 +177,3 @@ The solution of our analysis:
 34.	SRR172903: 2/20 2
 35.	SRR5275893: 2/20  2
 
-In the last dataset could be that becoming from an industry the tax ids are not present in NCBI? 
-
-We have to take into account that in the paper there are the scientific names of the strains and we had to convert them into tax id, because our strains are annotated with the tax id. Is it possible that there are some errors in the conversion? There are some strains with a scientific name very long and complicated and in NCBI are simpler, so we don’t know if are exactly the same. However, in the first dataset we have obtained a significant number of detected strains 23/25. In the other cases, no. this have to be improved using machine learning method, training the algorithm to recognize the strains and correctly classify them. 
-
-From this first cycle we have obtained the first verdict_final.txt that contains 1440 lines in total. However, this number is too low to perform machine learning approach, so we have decided to increase the final output using a down – sampling. What is it? In this case we use the parsed1_final.txt that contains 10M reads. We can choose randomly 5M and create another file parsed1_5M_final.txt and perform the analysis considering this file. Why we do this? Because we want to increase our samples but also because in this way, we can investigate how the final output changes considering a different number of reads, aka the coverage. Using this approach, we can answer to the following question: 
-“Could we predict strains with low coverage, or we have to have always high coverage? What is the reads’ or bins’ total number that we need?” 
-First of all, we created a copy of the whole folder SRR6392275_1, for example, called SRR6392275_1_2. 
-
-**36.	cp -r sampleA sampleA_2**
-
-Then we used the following command to do the down – sampling of the parsed1.txt: 
-
-**37.	cut -f1 parsed1.txt | sort -u | sort -R | head -n 5000000 | grep -w -F -f - parsed1.txt > parsed1_5M.txt**
-
-Since now we have to perform all the previous step, so select the “CP-AE-CY” and only the column 5 = 2 for the parsed1.txt and so on, until the creation of another verdict.txt. 
