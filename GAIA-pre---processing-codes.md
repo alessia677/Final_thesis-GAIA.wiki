@@ -103,9 +103,7 @@ Then we used this command to merge the results of the four steps below and then 
 
 The output should be like this: 
 
-_223283_AE016853.1 6397126_
-_314225_CP000157.1 3052398_
-_292415_CP000116.1 2909809_
+223283_AE016853.1   6397126
 
 
 We need this output to use bedtools makewindows with the chromosome and the genome length (it is not a BED file). Now we need to create a FASTA file with the sequences of the candidates’ strains. To do this we can use the Seqtk toolkit: 
@@ -131,9 +129,7 @@ To merge the output in FASTA format from the previous steps we have to specify w
 The output should be like this: 
 
            
-_223283_AE016853.1	1000	2000	0.557000	0_
-_223283_AE016853.1	2000	3000	0.565000	0_
-_223283_AE016853.1	3000	4000	0.569000	0_
+223283_AE016853.1	1000	2000	0.557000	0
 
 
 The aim of this step is to create windows of 1000 bp of the genome (makewindows – bedtools), then we use nucBed to retrieve different information about those windows such as: 
@@ -160,9 +156,7 @@ The file trustful.alignments.bed.gz is formed by the last three columns of parse
 
 Then we do an intersect with bedtools of the previous file with the db.windows and we obtain the trustful.alignments.windows.bed.gz. This file would be like this: 
 
-_223283_AE016853.1	0	1000	0.571000	0	0_
-_223283_AE016853.1	1000	2000	0.557000	0	0_
-
+223283_AE016853.1	0	1000	0.571000	0	0
 
 **20.	nReads=$(cut -f1 parsed1_final.txt| uniq | wc -l) ; zcat trustful.alignments.windows.bed.gz | awk -v totalReads=$nReads ‘BEGIN{FS=”\t”}; {split(,a,”_”) genomeLen[a[1]]+=- ; mappedReads[a[1]]+= ; if (>0) {binsCovered[a[1]]++} else {binsNotCovered[a[1]]++ ; GCcontentNotCovered[a[1]]+= ; NcontentNotCovered[a[1]]+=/(-)}}END{for (x in genomeLen) {print x”\t”genomeLen[x]”\t”binsCovered[x]/(binsCovered[x]+binsNotCovered[x])”\t”GccontentNotCovered[x]/+binsNotCovered[x]”\t”NcontentNotCovered[x]/binsNotCovered[x]”\t”mappedReads[x]”\t”totalReads}}’ | sort -k1,1V  > final_table.txt**
 
