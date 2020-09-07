@@ -1,38 +1,49 @@
-**OUR GOAL**
-GAIA is an online software developed by Sequentia Biotech that is aimed to functional and taxonomical analyze metagenomics data. As well as others bioinformatics' tool, GAIA has the ability of detect until strains level. This is a great potential of GAIA but on the other hand, this could lead to obtain some false positive during the analysis. The high number of false positive is due to the great similarity of microorganisms' genomes that have same species but different strains. The aim of the project is to improve GAIA capacity to correctly detect and classify strains. We’ll work on a machine learning model to try to develop a more accurate system. The first step is to find data for the training part. We used SRA and ENA repositories, considering three parameters: 
+**GAIA: What is it?** 
+
+GAIA is an online software developed by Sequentia Biotech that is aimed to functional and taxonomical analyze metagenomics data (https://metagenomics.sequentiabiotech.com/). GAIA is aimed to taxonomically classify microorganisms, starting from their DNA sequences. As well as others bioinformatics' tool, GAIA has the ability to detect until strains level. This, makes GAIA a great choice, since strains detection has been demonstrated to give a strong support in clinical and environmental issues.
+
+On the other hand, working in this context could lead to obtain some false positive during the analysis. The high number of false positive detected by GAIA, is due to the great similarity of microorganisms' genomes having the same species but different strains. 
+
+The aim of our project has been to improve GAIA's ability to correctly detect and classify strains. To accomplish this, we used some machine learning classification techniques, benchmarking different models. 
+
+We obtained a final model that improved GAIA. Since this, that model has been integrated into GAIA pipeline. 
+
+**Pre-processing part of the research**
+
+In order to train a machine learning model of classification, the first thing we did was looking for data. In fact, in this field, higher the number of samples, better the prediction made by the model. We used public repositories, such as SRA and ENA, searching for datasets with some characteristics: 
 
 1. Mock communities of metagenomics
 2. Analyzed by WGS 
 3. WGS by Illumina Platform 
 
-We initially found seven datasets that accomplished our research:  
+We found seven datasets: 
 
-SRR6392275  
+1. SRR6392275  
 https://trace.ncbi.nlm.nih.gov/Traces/sra/?run=SRR6392275
 
-SRR172902
+2. SRR172902
 https://trace.ncbi.nlm.nih.gov/Traces/sra/?run=SRR172902
 
-ERR3413876
+3. ERR3413876
 https://www.ebi.ac.uk/ena/browser/view/ERR3413876
 
-SRR2822457 
+4. SRR2822457 
 https://trace.ncbi.nlm.nih.gov/Traces/sra/?run=SRR2822457
 
-ERR3597814
+5. ERR3597814
 https://www.ebi.ac.uk/ena/browser/view/ERR3597814
 
-SRR172903
+6. SRR172903
 https://trace.ncbi.nlm.nih.gov/Traces/sra/?run=SRR172903
 
-SRR5275893 
+7. SRR5275893 
 https://trace.ncbi.nlm.nih.gov/Traces/sra/?run=SRR5275893
 
-The data were in FASTQ format, so we performed quality control and trimming, using a home-made algorithm. 
+Each dataset was in FASTQ format, so the first thing we did was the quality control and trimming: 
 
 **1.	python /scripts/trimming.py/ -i Data -o Data/output -t 10 -v -P illumina**
 
-Then we ran GAIA using this command: 
+Then, the data were processed by GAIA: 
 
 **2.	/scripts/gaia2/main_server.sh --pairs pairs.json --input /Trimmed_files --output Gaia_output --threads 10 --mode wgs --index /media/sequentia/synology_office/andreu/Gaia_db_202004/WGS+WTS/Prokaryotes/db.prokaryotes.1.fasta.gz**
 
@@ -40,18 +51,20 @@ The pairs.json files have been created for each sample using
 
 **3.	echo ‘[{“forward”: SRR2822457_1.fastq.gz”, “reverse”:” SRR2822457_2. fastq”}}’ | jq “.” > pairs.json**
 
-Then we ran GAIA other three times. Why? Because we have million of prokaryotes’ sequences and it is not possible to archive them into one unique file. So, we have 4 databases and we have to use all of them with our sequences, to ensure higher coverage. So, we obtained from this step 4 folders: Gaia_output. Gaia_output2, Gaia_output3 and Gaia_output4, in each folder there are two important files: one is the **parsed1.txt** and the other is the **strain.count.txt**. Then we had to merge the results: 
+Then we ran GAIA other three times. Why? Because we have million of prokaryotes’ sequences and it is not possible to archive them into one unique file. So, we have 4 databases and we have to use all of them with our sequences, to ensure higher coverage. We obtained from this step four folders: Gaia_output, Gaia_output2, Gaia_output3 and Gaia_output4. In each folder, there are two important files: one is the **parsed1.txt** and the other is the **strain.count.txt**. 
+Then we had to merge the results. We first had have created a folder named merged_analysis and then we used:  
 
-**4.	ls Gaia_output3/ | grep SRR | while read line ; do mkdir merged_analysis/$line ; done**
+**4.	ls Gaia_output3/ | grep SRR | while read line ; do mkdir merged_analysis/$line ; done** 
 
 **5.	ls Gaia_output3/ | grep SRR | while read line ; do cat Gaia_output1/$line/parsed1.txt Gaia_output2/$line/parsed1.txt Gaia_output3/$line/parsed1.txt Gaia_output4/$line/parsed1.txt | sort -k1,1V -S 5G | python /scripts/gaia2/merge.py > merged_analysis/$line/parsed1.txt ; done**
 
-Now we have to run GAIA for the last time, specifying as output merged_analysis folder and –start 3. Since this moment we’ll work on parsed file. 
+We obtained a parsed1.txt file from the previous results. Now, we have to run GAIA for the last time, specifying as output merged_analysis folder and –start 3. Since this moment we’ll work on parsed file. 
+
 Let's explore the composition of this file: 
 
 There are 9 columns: 
 
-_ERR3413876.2	98	100	439375	0		439375_CP000758.1	1785239	1784948_
+ERR3413876.2	98	100	439375	0		439375_CP000758.1	1785239	1784948
 
 _Column1: This is the name indicating the reads_
 _Column2: identity %_
@@ -69,7 +82,7 @@ We have to obtain now a file with strain ID and genome length. The first thing w
 We need only these patterns because we are looking for the whole genome length. We have to focus our research only on the CP – AE – CY (from NCBI we know that they refer to the whole genome sequencing of those strains). 
 
 Then we selected only the ones that has the fifth columns different from zero, indicating the uniquely mapped and uniquely + unique region mapped. 
-Zero indicates multi-mapped reads, that are the sequences that map more than one time on the genome, so we have to ignore the features with this code. We are interest in those that have code = 1 or code = 2. Now, we have to take into account one thing: the features with code = 2 are strains’ candidates because if a strain it is present inside the sample it has to be in a unique region and uniquely mapped.  So, why we decide to retrieve also the ones with code = 1 if then we’ll use only those with code = 2? We want to know if the coverage is uniform across the genome, it means if we have two strains A and B that belong to the same species, could be that they are different only for the presence of one gene in one of the two strains. So we can know which of the two strains is present in our sample considering the ones that has reads mapping on the unique region (the gene that the other strain hasn’t); and so we can conclude that the strain A is present and not the B in our sample. But, to confirm that the strain A is present in the sample it should have a uniform y constant coverage across the genome (if this not happen, it is a false positive). 
+In fact, zero indicates multi-mapped reads, that are the sequences that map more than one time on the genome, so we have to ignore the features with this code. We are interest in those that have code = 1 or code = 2. Now, we have to take into account one thing: the features with code = 2 are strains’ candidates because if a strain it is present inside the sample it has to be in a unique region and uniquely mapped.  So, why we decide to retrieve also the ones with code = 1 if then we’ll use only those with code = 2? We want to know if the coverage is uniform across the genome, it means if we have two strains A and B that belong to the same species, could be that they are different only for the presence of one gene in one of the two strains. So we can know which of the two strains is present in our sample considering the ones that has reads mapping on the unique region (the gene that the other strain hasn’t); and so we can conclude that the strain A is present and not the B in our sample. But, to confirm that the strain A is present in the sample it should have a uniform y constant coverage across the genome (if this not happen, it is a false positive). 
 
 **7.	awk ‘( != 0){print;}’ parsed1_unique.txt > parsed1_final.txt**
 
